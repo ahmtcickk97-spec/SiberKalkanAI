@@ -2,7 +2,7 @@ import { GoogleGenAI, Type, type Schema } from "@google/genai";
 import type { AnalizTuru, RiskSeviyesi } from "@/lib/kurallar";
 import type { LlmAnalizCiktisi, LlmGerekce } from "@/lib/hibrit";
 
-export const VARSAYILAN_GEMINI_MODEL = "gemini-2.5-flash";
+export const VARSAYILAN_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 const GECERLI_SEVIYELER: readonly RiskSeviyesi[] = [
   "Düşük",

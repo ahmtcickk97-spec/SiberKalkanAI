@@ -52,7 +52,7 @@ cp .env.example .env.local
 
 ```env
 GEMINI_API_KEY=buraya_kendi_gemini_api_anahtarinizi_yazin
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 > **Not:** `GEMINI_API_KEY` boş bırakılırsa uygulama herhangi bir hata vermeden **Yerel Motor** modunda çalışır. `.env.local` dosyası `.gitignore` içerisindedir ve yalnızca sunucu tarafında okunur.
@@ -105,7 +105,7 @@ export const OZEL_LOGO_YOLU: string | null = "/logo.png";
 3. **Framework Preset** olarak **Next.js** otomatik seçilecektir.
 4. **Environment Variables** bölümüne aşağıdaki değişkenleri ekleyin (yalnızca sunucu ortamında kalır, `NEXT_PUBLIC_` öneki **kullanmayın**):
    - `GEMINI_API_KEY`: Google AI Studio API anahtarınız *(boş bırakılırsa Yerel Motor çalışır)*
-   - `GEMINI_MODEL`: `gemini-2.5-flash`
+   - `GEMINI_MODEL`: `gemini-3.5-flash-lite`
 5. **Deploy** butonuna tıklayın.
 
 ---
