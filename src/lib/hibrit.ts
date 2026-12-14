@@ -23,6 +23,12 @@ export interface LlmAnalizCiktisi {
   sahtecilikTuru: string;
   ozet: string;
   oneriler: string[];
+  okunanMetin?: string;
+}
+
+export interface EkDosyaBilgisi {
+  dosyaAdi: string;
+  kategori: "gorsel" | "belge" | "metin_dosyasi";
 }
 
 export type CalismaModu = "hibrit" | "yerel";
@@ -48,6 +54,7 @@ export interface HibritAnalizSonucu {
     turler: MaskeTuru[];
     ozetNotu: string | null;
   };
+  ekBilgisi?: EkDosyaBilgisi | null;
   analizZamani: string;
 }
 
@@ -92,8 +99,9 @@ export function birlestirAnalizSonuclari(param: {
     turler: MaskeTuru[];
     ozetNotu: string | null;
   };
+  ekBilgisi?: EkDosyaBilgisi | null;
 }): HibritAnalizSonucu {
-  const { girdiMetni, tur, kuralSonucu, llmSonucu, maskeleme } = param;
+  const { girdiMetni, tur, kuralSonucu, llmSonucu, maskeleme, ekBilgisi = null } = param;
   const analizZamani = new Date().toISOString();
 
   if (!llmSonucu) {
@@ -114,6 +122,7 @@ export function birlestirAnalizSonuclari(param: {
       oneriler: kuralSonucu.oneriler,
       urlAnalizleri: kuralSonucu.urlAnalizleri,
       maskeleme,
+      ekBilgisi,
       analizZamani,
     };
   }
@@ -185,6 +194,7 @@ export function birlestirAnalizSonuclari(param: {
     oneriler,
     urlAnalizleri: kuralSonucu.urlAnalizleri,
     maskeleme,
+    ekBilgisi,
     analizZamani,
   };
 }

@@ -1,18 +1,30 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-
-const TERMINAL_SATIRLARI = [
-  "[URL] alan adı inceleniyor",
-  "[METİN] ifadeler taranıyor",
-  "[LLM] gerekçeler açıklanıyor",
-] as const;
+import React, { useEffect, useMemo, useState } from "react";
 
 interface TaramaTerminaliProps {
   aktif: boolean;
+  ekVarMi?: boolean;
 }
 
-export function TaramaTerminali({ aktif }: TaramaTerminaliProps) {
+export function TaramaTerminali({ aktif, ekVarMi = false }: TaramaTerminaliProps) {
+  const satirlar = useMemo(
+    () =>
+      ekVarMi
+        ? [
+            "[DOSYA] ekran görüntüsü / belge okunuyor",
+            "[URL] alan adı inceleniyor",
+            "[METİN] ifadeler taranıyor",
+            "[LLM] gerekçeler açıklanıyor",
+          ]
+        : [
+            "[URL] alan adı inceleniyor",
+            "[METİN] ifadeler taranıyor",
+            "[LLM] gerekçeler açıklanıyor",
+          ],
+    [ekVarMi]
+  );
+
   const [gorunenAdim, setGorunenAdim] = useState(1);
 
   useEffect(() => {
@@ -25,18 +37,18 @@ export function TaramaTerminali({ aktif }: TaramaTerminaliProps) {
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
-      setGorunenAdim(3);
+      setGorunenAdim(satirlar.length);
       return;
     }
 
-    const t1 = window.setTimeout(() => setGorunenAdim(2), 260);
-    const t2 = window.setTimeout(() => setGorunenAdim(3), 540);
+    const zamanlayicilar = satirlar.slice(1).map((_, idx) =>
+      window.setTimeout(() => setGorunenAdim(idx + 2), (idx + 1) * 240)
+    );
 
     return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
+      zamanlayicilar.forEach((t) => window.clearTimeout(t));
     };
-  }, [aktif]);
+  }, [aktif, satirlar]);
 
   if (!aktif) return null;
 
@@ -102,8 +114,10 @@ export function TaramaTerminali({ aktif }: TaramaTerminaliProps) {
 
         {/* Sıralı Terminal Çıktısı */}
         <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="text-[#22d3ee]">$ siberkalkan --analiz</div>
-          {TERMINAL_SATIRLARI.map((satir, idx) => {
+          <div className="text-[#22d3ee]">
+            $ siberkalkan --analiz{ekVarMi ? " --ek-dosya" : ""}
+          </div>
+          {satirlar.map((satir, idx) => {
             const gorunur = idx < gorunenAdim;
             return (
               <div

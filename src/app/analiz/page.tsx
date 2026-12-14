@@ -85,6 +85,17 @@ export default function AnalizSonucSayfasi() {
               <span className="rounded bg-slate-800 px-2.5 py-1 text-[#22d3ee] print:border print:border-slate-400 print:bg-white print:text-black">
                 Tür: {sonuc.tur === "eposta" ? "E-posta" : sonuc.tur === "baglanti" ? "Bağlantı" : "SMS"}
               </span>
+              {sonuc.ekBilgisi && (
+                <span className="rounded border border-[#39ff88]/40 bg-[#39ff88]/10 px-2.5 py-1 text-[#39ff88] print:border-slate-400 print:bg-white print:text-black">
+                  Ek:{" "}
+                  {sonuc.ekBilgisi.kategori === "gorsel"
+                    ? "Ekran Görüntüsü"
+                    : sonuc.ekBilgisi.kategori === "belge"
+                    ? "PDF Belgesi"
+                    : "Dosya"}{" "}
+                  ({sonuc.ekBilgisi.dosyaAdi})
+                </span>
+              )}
               <span className="rounded bg-slate-800 px-2.5 py-1 text-slate-200 print:border print:border-slate-400 print:bg-white print:text-black">
                 {sonuc.sahtecilikTuru}
               </span>
@@ -209,12 +220,18 @@ export default function AnalizSonucSayfasi() {
         </section>
       </div>
 
-      {/* Yazdırma Raporu İçin İncelenen Defanged Metin Özeti */}
-      <section className="mt-6 hidden rounded-xl border border-slate-300 p-4 print:block">
-        <h2 className="font-mono text-sm font-bold text-black">
-          İncelenen İçerik (Bağlantılar Etkisizleştirilmiş)
+      {/* Ekran görüntüsü / dosya analizi yapıldıysa okunan metni ekranda da göster; yazdırmada tüm metinler gösterilir */}
+      <section
+        className={`mt-6 rounded-2xl border border-slate-700/80 p-5 ${
+          sonuc.ekBilgisi ? "siber-kart block" : "hidden print:block"
+        }`}
+      >
+        <h2 className="font-mono text-sm font-bold text-slate-100 print:text-black">
+          {sonuc.ekBilgisi
+            ? "Görselden / Dosyadan Okunan İçerik (Bağlantılar Etkisizleştirilmiş)"
+            : "İncelenen İçerik (Bağlantılar Etkisizleştirilmiş)"}
         </h2>
-        <p className="mt-2 whitespace-pre-wrap break-words font-mono text-xs text-slate-800">
+        <p className="mt-2 whitespace-pre-wrap break-words rounded-xl border border-slate-800 bg-[#050913] p-3.5 font-mono text-xs leading-relaxed text-slate-200 print:border-slate-300 print:bg-white print:text-slate-800">
           {metniDefangEt(sonuc.girdiMetni)}
         </p>
       </section>
