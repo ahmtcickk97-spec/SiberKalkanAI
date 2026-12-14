@@ -1,0 +1,305 @@
+@import "tailwindcss";
+
+:root {
+  --zemin-koyu: #070b14;
+  --neon-camgobegi: #22d3ee;
+  --neon-yesil: #39ff88;
+  --uyari-turuncu: #ff9f1c;
+  --tehlike-kirmizi: #ff3b5c;
+  --mor-vurgu: #a78bfa;
+}
+
+html {
+  background-color: #070b14;
+  color: #f1f5f9;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+  background-color: #070b14;
+  color: #f1f5f9;
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+code,
+pre,
+.font-mono {
+  font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", Consolas, "Courier New", monospace;
+}
+
+/* Yarı saydam cam efekti ve ince neon kenarlık */
+.siber-kart {
+  background-color: rgba(11, 18, 33, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Arka planda yavaş akan siber ızgara (yalnızca transform) */
+.siber-izgara-akis {
+  background-image:
+    linear-gradient(to right, rgba(34, 211, 238, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(34, 211, 238, 0.11) 1px, transparent 1px);
+  background-size: 48px 48px;
+  animation: izgaraAkisi 18s linear infinite;
+  will-change: transform;
+}
+
+@keyframes izgaraAkisi {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(48px, 48px, 0);
+  }
+}
+
+/* Kalkan simgesinde hafif nabız */
+.kalkan-nabiz {
+  animation: kalkanNabiz 3.4s ease-in-out infinite;
+}
+
+@keyframes kalkanNabiz {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 0.9;
+  }
+}
+
+/* Devre çizgisi hafif opaklık geçişi */
+.devre-nabiz {
+  animation: devreNabiz 6s ease-in-out infinite;
+}
+
+@keyframes devreNabiz {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Radar dönüşü */
+.radar-donus {
+  transform-origin: 24px 24px;
+  animation: radarDon 1.6s linear infinite;
+}
+
+@keyframes radarDon {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Terminal imleci */
+.terminal-imlec {
+  animation: imlecYanSon 0.8s steps(2, start) infinite;
+}
+
+@keyframes imlecYanSon {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Yarım daire risk göstergesi dolumu (0'dan gerçek skora) */
+.gauge-yay-dolum {
+  animation: gaugeDoldur 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes gaugeDoldur {
+  from {
+    stroke-dashoffset: var(--gauge-tam);
+  }
+  to {
+    stroke-dashoffset: var(--gauge-hedef);
+  }
+}
+
+/* Seviye rozeti hafif parlama */
+.seviye-parlama {
+  animation: seviyeBelir 0.55s ease-out both;
+}
+
+@keyframes seviyeBelir {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Gerekçe kartları kayarak gelir */
+.kart-kayarak-gel {
+  animation: kartKayGel 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes kartKayGel {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Şüpheli ifadelerin sırayla vurgulanması */
+.supheli-ifade-vurgu {
+  animation: ifadeVurgula 0.45s ease-out both;
+}
+
+@keyframes ifadeVurgula {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* URL parçalarının sırayla ayrılması ve sorunlu parçanın bir kez yanıp sönmesi */
+.url-parca-belir {
+  animation: kartKayGel 0.36s ease-out both;
+}
+
+.url-sorunlu-birkez-yan {
+  animation:
+    kartKayGel 0.36s ease-out both,
+    sorunluBirKezYan 0.7s ease-in-out 0.38s 1;
+}
+
+@keyframes sorunluBirKezYan {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(1.025);
+  }
+}
+
+/* Mini sınav doğru / yanlış kısa geri bildirim animasyonu */
+.sinav-dogru-geri-bildirim {
+  animation: sinavDogru 0.38s ease-out both;
+}
+
+@keyframes sinavDogru {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.sinav-yanlis-geri-bildirim {
+  animation: sinavYanlis 0.38s ease-out both;
+}
+
+@keyframes sinavYanlis {
+  0% {
+    opacity: 0;
+    transform: translate3d(-8px, 0, 0);
+  }
+  40% {
+    opacity: 1;
+    transform: translate3d(6px, 0, 0);
+  }
+  75% {
+    transform: translate3d(-3px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Hareket azaltma tercihi (prefers-reduced-motion) — tüm animasyonlar tamamen kapanır, gerçek değerler görünür */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .siber-izgara-akis,
+  .kalkan-nabiz,
+  .devre-nabiz,
+  .radar-donus,
+  .terminal-imlec,
+  .gauge-yay-dolum,
+  .seviye-parlama,
+  .kart-kayarak-gel,
+  .supheli-ifade-vurgu,
+  .url-parca-belir,
+  .url-sorunlu-birkez-yan,
+  .sinav-dogru-geri-bildirim,
+  .sinav-yanlis-geri-bildirim {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* Sade Yazdırma / PDF Raporu (@media print) — animasyonlar ve arka plan desenleri kapalı */
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .siber-kart {
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    border-color: #cbd5e1 !important;
+    color: #0f172a !important;
+  }
+
+  .siber-izgara-akis,
+  .kalkan-nabiz,
+  .devre-nabiz,
+  .radar-donus,
+  .terminal-imlec,
+  .gauge-yay-dolum,
+  .seviye-parlama,
+  .kart-kayarak-gel,
+  .supheli-ifade-vurgu,
+  .url-parca-belir,
+  .url-sorunlu-birkez-yan,
+  .sinav-dogru-geri-bildirim,
+  .sinav-yanlis-geri-bildirim {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
