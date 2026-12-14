@@ -11,7 +11,7 @@ const GECERLI_SEVIYELER: readonly RiskSeviyesi[] = [
   "Yüksek Risk",
 ];
 
-const SISTEM_TALIMATI = `Sen "SiberKalkanAI" adlı açıklanabilir siber risk ve oltalama (phishing) analiz uzmanısın.
+export const SISTEM_TALIMATI = `Sen "SiberKalkanAI" adlı açıklanabilir siber risk ve oltalama (phishing) analiz uzmanısın.
 Hedef kitlen teknik bilgisi olmayan sıradan vatandaşlardır; açıklamalarını sade, anlaşılır ve korkutmadan bilgilendirici Türkçe ile yaz.
 
 GÜVENLİK VE VERİ SINIRI KURALLARI (KESİN):
@@ -24,7 +24,7 @@ GÜVENLİK VE VERİ SINIRI KURALLARI (KESİN):
 5. Bağlantıları yalnızca metin yapısına göre (alan adı taklidi, alt alan hilesi, uzantı, şifresiz http, aciliyet, şifre/OTP/kart/CVV talebi) değerlendir.
 6. Yanıtını YALNIZCA istenen JSON şemasına tam uyumlu olarak döndür.`;
 
-const LLM_YANIT_SEMASI: Schema = {
+export const LLM_YANIT_SEMASI: Schema = {
   type: Type.OBJECT,
   required: [
     "riskSeviyesi",
@@ -220,6 +220,12 @@ export type LlmCagriSonucu =
   | { durum: "kapali"; veri: null }
   | { durum: "hata"; veri: null };
 
+const DENEME_SAYISI = 2;
+
+function bekle(ms: number): Promise<void> {
+  return new Promise((coz) => setTimeout(coz, ms));
+}
+
 /**
  * Kişisel verileri önceden maskelenmiş metni ve/veya doğrulanmış ekran görüntüsü/PDF ekini Gemini API ile analiz eder.
  * GEMINI_API_KEY yoksa veya hata/şema uyumsuzluğu olursa sessizce yerel kural motoruna düşer.
@@ -257,29 +263,36 @@ export async function analizEtLlm(
     }
     parcalar.push({ text: guvenliIstem });
 
-    const yanit = await ai.models.generateContent({
-      model: modelAdi,
-      contents: parcalar,
-      config: {
-        systemInstruction: SISTEM_TALIMATI,
-        responseMimeType: "application/json",
-        responseSchema: LLM_YANIT_SEMASI,
-        temperature: 0.1,
-      },
-    });
+    // Geçici model yoğunluğu / bozuk JSON durumlarına karşı bir kez yeniden dene
+    for (let deneme = 1; deneme <= DENEME_SAYISI; deneme++) {
+      try {
+        const yanit = await ai.models.generateContent({
+          model: modelAdi,
+          contents: parcalar,
+          config: {
+            systemInstruction: SISTEM_TALIMATI,
+            responseMimeType: "application/json",
+            responseSchema: LLM_YANIT_SEMASI,
+            temperature: 0.1,
+          },
+        });
 
-    const hamMetin = yanit.text;
-    if (!hamMetin) {
-      return { durum: "hata", veri: null };
+        const hamMetin = yanit.text;
+        if (hamMetin) {
+          const dogrulanmis = dogrulaLlmCiktisi(JSON.parse(hamMetin));
+          if (dogrulanmis) {
+            return { durum: "basarili", veri: dogrulanmis };
+          }
+        }
+      } catch {
+        // Gizlilik gereği girdi veya ham hata gövdesi loglanmaz
+      }
+      if (deneme < DENEME_SAYISI) {
+        await bekle(700);
+      }
     }
 
-    const cozulmus: unknown = JSON.parse(hamMetin);
-    const dogrulanmis = dogrulaLlmCiktisi(cozulmus);
-    if (!dogrulanmis) {
-      return { durum: "hata", veri: null };
-    }
-
-    return { durum: "basarili", veri: dogrulanmis };
+    return { durum: "hata", veri: null };
   } catch {
     return { durum: "hata", veri: null };
   }
