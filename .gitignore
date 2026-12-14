@@ -3,8 +3,9 @@
 /.pnp
 .pnp.js
 
-# Next.js derleme çıktıları
+# Next.js ve Vercel derleme çıktıları
 /.next/
+/.vercel
 /out/
 /build
 
