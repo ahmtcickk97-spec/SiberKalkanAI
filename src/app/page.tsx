@@ -5,10 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { KLASORLER, SIMULASYON_ORNEKLERI } from "@/data/icerik";
 import { MAKS_GIRDI_UZUNLUGU, type AnalizTuru } from "@/lib/kurallar";
-import {
-  MAKS_IKILI_DOSYA_BAYT,
-  MAKS_METIN_DOSYA_BAYT,
-} from "@/lib/dosya";
+import { MAKS_DOSYA_BAYT, uzantiVeMimeDogrula } from "@/lib/dosya";
 import type { HibritAnalizSonucu } from "@/lib/hibrit";
 import { useAnaliz } from "@/components/AnalizSaglayici";
 import { TaramaTerminali } from "@/components/motion/TaramaTerminali";
@@ -18,6 +15,13 @@ const TUR_SECENEKLERI: ReadonlyArray<{ deger: AnalizTuru; etiket: string }> = [
   { deger: "eposta", etiket: "E-posta" },
   { deger: "baglanti", etiket: "Bağlantı" },
 ];
+
+const PANO_MIME_UZANTI: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
 
 type SeciliEk =
   | {
@@ -31,6 +35,7 @@ type SeciliEk =
   | {
       tur: "metin";
       ad: string;
+      mimeType: string;
       icerik: string;
       boyutBayt: number;
     };
@@ -53,71 +58,6 @@ function dosyayiDataUrlOku(dosya: Blob): Promise<string> {
     };
     okuyucu.onerror = () => reddet(new Error("Dosya okuma hatası."));
     okuyucu.readAsDataURL(dosya);
-  });
-}
-
-/**
- * Yüksek çözünürlüklü telefon fotoğraflarını veya büyük ekran görüntülerini
- * sunucu sınırına takılmaması için istemcide okunabilirliği koruyarak küçültür.
- */
-async function gorseliOptimizeEt(dosya: File): Promise<{
-  mimeType: string;
-  dataUrl: string;
-  boyutBayt: number;
-}> {
-  const orijinalDataUrl = await dosyayiDataUrlOku(dosya);
-
-  // 1.4 MB altındaki görselleri olduğu gibi koru
-  if (dosya.size <= 1_400_000) {
-    return {
-      mimeType: dosya.type,
-      dataUrl: orijinalDataUrl,
-      boyutBayt: dosya.size,
-    };
-  }
-
-  return new Promise((coz, reddet) => {
-    const img = new window.Image();
-    img.onload = () => {
-      const maksKenar = 1600;
-      let genislik = img.width;
-      let yukseklik = img.height;
-
-      if (genislik > maksKenar || yukseklik > maksKenar) {
-        const oran = Math.min(maksKenar / genislik, maksKenar / yukseklik);
-        genislik = Math.round(genislik * oran);
-        yukseklik = Math.round(yukseklik * oran);
-      }
-
-      const canvas = document.createElement("canvas");
-      canvas.width = genislik;
-      canvas.height = yukseklik;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        coz({
-          mimeType: dosya.type,
-          dataUrl: orijinalDataUrl,
-          boyutBayt: dosya.size,
-        });
-        return;
-      }
-
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, genislik, yukseklik);
-      ctx.drawImage(img, 0, 0, genislik, yukseklik);
-
-      const ciktiDataUrl = canvas.toDataURL("image/jpeg", 0.85);
-      const base64Govde = ciktiDataUrl.split(",")[1] ?? "";
-      const yaklasikBayt = Math.floor((base64Govde.length * 3) / 4);
-
-      coz({
-        mimeType: "image/jpeg",
-        dataUrl: ciktiDataUrl,
-        boyutBayt: yaklasikBayt,
-      });
-    };
-    img.onerror = () => reddet(new Error("Görsel işlenemedi."));
-    img.src = orijinalDataUrl;
   });
 }
 
@@ -150,50 +90,32 @@ export default function AnaSayfa() {
     setSeciliSimulasyon(null);
 
     const ad = dosya.name || "ekran-goruntusu.png";
-    const kucukAd = ad.toLowerCase();
     const mime = (dosya.type || "").toLowerCase();
 
-    // 1) Görsel dosyaları (PNG, JPG, WEBP, GIF)
-    if (
-      mime === "image/png" ||
-      mime === "image/jpeg" ||
-      mime === "image/webp" ||
-      mime === "image/gif"
-    ) {
-      if (dosya.size > 12 * 1024 * 1024) {
-        setHata("Görsel dosyası en fazla 12 MB olabilir.");
-        return;
-      }
-      setDosyaIsleniyor(true);
-      try {
-        const optimize = await gorseliOptimizeEt(dosya);
-        if (optimize.boyutBayt > MAKS_IKILI_DOSYA_BAYT) {
-          setHata("Görsel sıkıştırılmasına rağmen 3 MB sınırını aşıyor. Lütfen yalnızca mesaj kısmını kırparak yükleyin.");
-          return;
-        }
-        const base64Veri = optimize.dataUrl.split(",")[1] ?? "";
-        setSeciliEk({
-          tur: "ikili",
-          ad,
-          mimeType: optimize.mimeType,
-          base64Veri,
-          boyutBayt: optimize.boyutBayt,
-          onizlemeUrl: optimize.dataUrl,
-        });
-      } catch {
-        setHata("Görsel okunurken bir hata oluştu. Lütfen farklı bir ekran görüntüsü deneyin.");
-      } finally {
-        setDosyaIsleniyor(false);
-      }
+    // 1) Katı 3 MB dosya boyutu sınırı
+    if (dosya.size > MAKS_DOSYA_BAYT) {
+      setHata(
+        `Yüklenen dosya 3 MB sınırını aşıyor (${boyutuBicimlendir(
+          dosya.size
+        )}). Lütfen en fazla 3 MB boyutunda bir görsel veya dosya seçin.`
+      );
       return;
     }
 
-    // 2) PDF Belgesi
-    if (mime === "application/pdf" || kucukAd.endsWith(".pdf")) {
-      if (dosya.size > MAKS_IKILI_DOSYA_BAYT) {
-        setHata("PDF belgesi en fazla 3 MB olabilir.");
-        return;
-      }
+    if (dosya.size === 0) {
+      setHata("Seçilen dosya boş görünüyor. Lütfen geçerli bir dosya yükleyin.");
+      return;
+    }
+
+    // 2) Uzantı + MIME türü doğrulaması
+    const turKontrol = uzantiVeMimeDogrula(ad, mime);
+    if (!turKontrol.gecerli) {
+      setHata(turKontrol.hataMesaji);
+      return;
+    }
+
+    // 3) İkili görsel veya PDF dosyası
+    if (turKontrol.sinif === "ikili") {
       setDosyaIsleniyor(true);
       try {
         const dataUrl = await dosyayiDataUrlOku(dosya);
@@ -201,60 +123,44 @@ export default function AnaSayfa() {
         setSeciliEk({
           tur: "ikili",
           ad,
-          mimeType: "application/pdf",
+          mimeType: turKontrol.mime,
           base64Veri,
           boyutBayt: dosya.size,
-          onizlemeUrl: null,
+          onizlemeUrl: turKontrol.mime === "application/pdf" ? null : dataUrl,
         });
       } catch {
-        setHata("PDF dosyası okunamadı.");
+        setHata(
+          "Dosya okunurken bir hata oluştu. Lütfen farklı bir ekran görüntüsü veya belge deneyin."
+        );
       } finally {
         setDosyaIsleniyor(false);
       }
       return;
     }
 
-    // 3) Metin / E-posta dosyaları (.eml, .txt, .html, .htm)
-    if (
-      kucukAd.endsWith(".eml") ||
-      kucukAd.endsWith(".txt") ||
-      kucukAd.endsWith(".html") ||
-      kucukAd.endsWith(".htm") ||
-      mime === "text/plain" ||
-      mime === "text/html" ||
-      mime === "message/rfc822"
-    ) {
-      if (dosya.size > MAKS_METIN_DOSYA_BAYT) {
-        setHata("E-posta veya metin dosyası en fazla 512 KB olabilir.");
+    // 4) Metin / E-posta dosyaları (.eml, .txt, .html, .htm)
+    setDosyaIsleniyor(true);
+    try {
+      const icerik = await dosya.text();
+      if (!icerik.trim()) {
+        setHata("Seçilen metin dosyası boş görünüyor.");
         return;
       }
-      setDosyaIsleniyor(true);
-      try {
-        const icerik = await dosya.text();
-        if (!icerik.trim()) {
-          setHata("Seçilen metin dosyası boş görünüyor.");
-          return;
-        }
-        if (kucukAd.endsWith(".eml")) {
-          setTur("eposta");
-        }
-        setSeciliEk({
-          tur: "metin",
-          ad,
-          icerik,
-          boyutBayt: dosya.size,
-        });
-      } catch {
-        setHata("Dosya metni okunamadı.");
-      } finally {
-        setDosyaIsleniyor(false);
+      if (turKontrol.uzanti === ".eml") {
+        setTur("eposta");
       }
-      return;
+      setSeciliEk({
+        tur: "metin",
+        ad,
+        mimeType: mime,
+        icerik,
+        boyutBayt: dosya.size,
+      });
+    } catch {
+      setHata("Dosya metni okunamadı.");
+    } finally {
+      setDosyaIsleniyor(false);
     }
-
-    setHata(
-      "Desteklenmeyen dosya biçimi. Lütfen ekran görüntüsü (PNG, JPG, WEBP, GIF), PDF, EML veya TXT dosyası ekleyin."
-    );
   };
 
   const panoYapistirKontrol = (
@@ -269,7 +175,8 @@ export default function AnaSayfa() {
         const gorselDosya = oge.getAsFile();
         if (gorselDosya) {
           olay.preventDefault();
-          const uzanti = gorselDosya.type.split("/")[1] || "png";
+          const mime = gorselDosya.type.toLowerCase();
+          const uzanti = PANO_MIME_UZANTI[mime] || "png";
           const adlandirilmis = new File(
             [gorselDosya],
             `pano-ekran-goruntusu.${uzanti}`,
@@ -316,7 +223,9 @@ export default function AnaSayfa() {
       } else if (seciliEk?.tur === "metin") {
         istekGovdesi.ekMetinDosyasi = {
           ad: seciliEk.ad,
+          mimeType: seciliEk.mimeType,
           icerik: seciliEk.icerik,
+          boyutBayt: seciliEk.boyutBayt,
         };
       }
 
@@ -351,7 +260,9 @@ export default function AnaSayfa() {
       sonucuKaydet(veri.sonuc);
       router.push("/analiz");
     } catch {
-      setHata("Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.");
+      setHata(
+        "Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin."
+      );
       setYukleniyor(false);
     }
   };
@@ -368,7 +279,7 @@ export default function AnaSayfa() {
         <h1 className="mt-4 font-mono text-3xl font-extrabold tracking-tight text-slate-50 sm:text-5xl">
           Tıklamadan önce{" "}
           <span className="text-[#22d3ee] drop-shadow-[0_0_16px_rgba(34,211,238,0.35)]">
-            analiz et
+            analiz edin
           </span>
         </h1>
 
@@ -436,7 +347,9 @@ export default function AnaSayfa() {
 
             <span
               className={`font-mono text-xs ${
-                metin.length > MAKS_GIRDI_UZUNLUGU ? "text-[#ff3b5c]" : "text-slate-400"
+                metin.length > MAKS_GIRDI_UZUNLUGU
+                  ? "text-[#ff3b5c]"
+                  : "text-slate-400"
               }`}
             >
               {metin.length} / {MAKS_GIRDI_UZUNLUGU}
@@ -458,7 +371,7 @@ export default function AnaSayfa() {
               if (hata) setHata(null);
             }}
             disabled={yukleniyor}
-            placeholder="Şüpheli e-posta, SMS veya bağlantıyı buraya yapıştır (veya Ctrl+V ile ekran görüntüsü yapıştır)"
+            placeholder="Şüpheli e-posta, SMS veya bağlantıyı buraya yapıştırın (veya Ctrl+V ile ekran görüntüsü ekleyin)"
             className="w-full resize-y rounded-xl border border-slate-700/90 bg-[#050913]/90 p-4 text-sm leading-relaxed text-slate-100 placeholder-slate-500 transition focus:border-[#22d3ee] focus:outline-none focus:ring-2 focus:ring-[#22d3ee]/30 sm:text-base"
           />
 
@@ -468,7 +381,7 @@ export default function AnaSayfa() {
               <input
                 ref={dosyaInputRef}
                 type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.eml,.txt,.html,.htm"
+                accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.eml,.txt,.html,.htm,image/png,image/jpeg,image/webp,image/gif,application/pdf,message/rfc822,text/plain,text/html"
                 onChange={(e) => {
                   const secilen = e.target.files?.[0];
                   if (secilen) {
@@ -502,14 +415,31 @@ export default function AnaSayfa() {
                 <span>
                   {dosyaIsleniyor
                     ? "Dosya hazırlanıyor..."
-                    : "Ekran Görüntüsü / Dosya Ekle"}
+                    : "Ekran Görüntüsü / Dosya Ekleyin"}
                 </span>
               </button>
 
               <span className="text-xs text-slate-400">
-                PNG, JPG, WEBP, PDF, EML, TXT — sürükle-bırak veya <code className="text-slate-300">Ctrl+V</code>
+                Maks. 3 MB • PNG, JPG, WEBP, GIF, PDF, EML, TXT, HTML — sürükleyip bırakın veya{" "}
+                <code className="text-slate-300">Ctrl+V</code>
               </span>
             </div>
+          </div>
+
+          {/* Yükleme Alanının Altında Belirgin Kişisel Veri Gizlilik Uyarısı */}
+          <div
+            role="note"
+            className="mt-2.5 flex items-start gap-2 rounded-xl border border-[#ff9f1c]/45 bg-[#ff9f1c]/12 px-3.5 py-2.5 text-xs leading-relaxed text-amber-100"
+          >
+            <span
+              aria-hidden="true"
+              className="mt-0.5 font-mono font-bold text-[#ff9f1c]"
+            >
+              ⚠
+            </span>
+            <span>
+              Ekran görüntüsündeki kişisel bilgileri (TC, IBAN, telefon, kart) kapatıp yükleyin; görsel yapay zekaya gönderilebilir.
+            </span>
           </div>
 
           {/* Seçilen Görsel veya Dosya Önizleme Kartı */}
@@ -543,10 +473,10 @@ export default function AnaSayfa() {
                 type="button"
                 onClick={() => setSeciliEk(null)}
                 disabled={yukleniyor}
-                aria-label="Eklenen dosyayı kaldır"
+                aria-label="Eklenen dosyayı kaldırın"
                 className="shrink-0 rounded-lg border border-slate-700 bg-slate-900/80 px-2.5 py-1.5 font-mono text-xs text-slate-300 transition hover:border-[#ff3b5c] hover:text-[#ff3b5c]"
               >
-                Kaldır ✕
+                Kaldırın ✕
               </button>
             </div>
           )}
@@ -572,7 +502,7 @@ export default function AnaSayfa() {
 
           {seciliSimulasyon && (
             <p className="mt-2 font-mono text-xs text-[#39ff88]">
-              ✓ &quot;{seciliSimulasyon}&quot; simülasyonu yüklendi (.example/.test). İncelemek için &quot;Analiz et&quot; butonuna basın.
+              ✓ &quot;{seciliSimulasyon}&quot; simülasyonu yüklendi (.example/.test). İncelemek için &quot;Analiz Edin&quot; butonuna basın.
             </p>
           )}
 
@@ -586,7 +516,7 @@ export default function AnaSayfa() {
             </div>
           )}
 
-          {/* Analiz Et Butonu ve Tek Satır Gizlilik Notu */}
+          {/* Analiz Edin Butonu ve Tek Satır Gizlilik Notu */}
           <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-slate-400">
               <span className="font-mono font-semibold text-[#39ff88]">Gizlilik:</span>{" "}
@@ -605,7 +535,7 @@ export default function AnaSayfa() {
                   }}
                   className="rounded-xl border border-slate-700 px-3.5 py-3 font-mono text-xs text-slate-300 transition hover:border-slate-500"
                 >
-                  Temizle
+                  Temizleyin
                 </button>
               )}
               <button
@@ -613,7 +543,7 @@ export default function AnaSayfa() {
                 disabled={yukleniyor || dosyaIsleniyor}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#22d3ee]/80 bg-[#22d3ee] px-6 py-3 font-mono text-sm font-bold text-[#070b14] shadow-[0_0_24px_rgba(34,211,238,0.35)] transition hover:bg-cyan-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#22d3ee] disabled:cursor-wait disabled:opacity-75 sm:w-auto"
               >
-                <span>{yukleniyor ? "Taranıyor..." : "Analiz et"}</span>
+                <span>{yukleniyor ? "Taranıyor..." : "Analiz Edin"}</span>
                 <span aria-hidden="true">→</span>
               </button>
             </div>
@@ -652,7 +582,7 @@ export default function AnaSayfa() {
                 </p>
               </div>
               <div className="mt-4 font-mono text-xs font-semibold text-[#22d3ee]">
-                Klasörü aç →
+                Klasörü açın →
               </div>
             </Link>
           ))}

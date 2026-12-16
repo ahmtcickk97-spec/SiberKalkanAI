@@ -75,7 +75,7 @@ export function KlasorSablonu({
             href="/analiz"
             className="inline-flex items-center gap-1.5 rounded-md border border-[#22d3ee]/40 bg-[#22d3ee]/10 px-2.5 py-1 text-xs text-[#22d3ee] transition hover:bg-[#22d3ee]/20"
           >
-            <span>← Son Analiz Raporuna Dön ({sonuc.skor}/100)</span>
+            <span>← Son Analiz Raporuna Dönün ({sonuc.skor}/100)</span>
           </Link>
         )}
       </nav>
@@ -135,7 +135,7 @@ export function KlasorSablonu({
                     {bolum.baslik}
                   </span>
                   <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-cyan-400/30 bg-cyan-950/40 px-2.5 py-1 font-mono text-xs text-[#22d3ee]">
-                    <span>{acikMi ? "Detayları gizle" : "Detayları göster"}</span>
+                    <span>{acikMi ? "Detayları gizleyin" : "Detayları gösterin"}</span>
                     <span aria-hidden="true">{acikMi ? "−" : "+"}</span>
                   </span>
                 </button>
@@ -194,7 +194,7 @@ export function KlasorSablonu({
           >
             <div className="font-mono text-xs text-[#39ff88]">Uygulamaya Geç →</div>
             <div className="mt-1 font-mono text-sm font-semibold text-slate-100">
-              Şüpheli Mesajı Analiz Et
+              Şüpheli Mesajı Analiz Edin
             </div>
           </Link>
         )}

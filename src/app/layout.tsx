@@ -6,7 +6,7 @@ import { Footer, YasalUyariBandi } from "@/components/Footer";
 import { SiberArkaPlan } from "@/components/motion/SiberArkaPlan";
 
 export const metadata: Metadata = {
-  title: "SiberKalkan AI — Tıklamadan Önce Analiz Et",
+  title: "SiberKalkan AI — Tıklamadan Önce Analiz Edin",
   description:
     "LLM ve kural motoru destekli, gizlilik öncelikli oltalama (phishing) tespiti ve açıklanabilir siber risk analizi aracı.",
 };

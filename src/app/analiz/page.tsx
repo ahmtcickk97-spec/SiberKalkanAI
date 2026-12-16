@@ -48,7 +48,7 @@ export default function AnalizSonucSayfasi() {
           href="/"
           className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/70 px-3.5 py-2 font-mono text-xs text-slate-200 transition hover:border-[#22d3ee]/60 hover:text-[#22d3ee]"
         >
-          <span>← Yeni analiz yap</span>
+          <span>← Yeni analiz yapın</span>
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -67,7 +67,7 @@ export default function AnalizSonucSayfasi() {
             onClick={() => window.print()}
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#22d3ee]/60 bg-[#22d3ee]/15 px-3.5 py-2 font-mono text-xs font-semibold text-[#22d3ee] transition hover:bg-[#22d3ee]/25"
           >
-            <span>Raporu yazdır / PDF</span>
+            <span>Raporu yazdırın / PDF</span>
           </button>
         </div>
       </div>
@@ -195,11 +195,11 @@ export default function AnalizSonucSayfasi() {
 
         {/* Şimdi Ne Yap (3 Adım) */}
         <section
-          aria-label="Şimdi ne yapmalıyım"
+          aria-label="Şimdi ne yapmalısınız"
           className="siber-kart rounded-2xl border border-slate-700/80 p-6"
         >
           <h2 className="mb-4 font-mono text-lg font-bold text-slate-100 print:text-black">
-            Şimdi Ne Yap? (3 Adım)
+            Şimdi Ne Yapmalısınız? (3 Adım)
           </h2>
 
           <ol className="space-y-3">
@@ -251,7 +251,7 @@ export default function AnalizSonucSayfasi() {
               Neden Şüpheli? ({sonuc.gerekceler.length})
             </div>
             <div className="mt-1 text-xs text-slate-400">
-              Metin üzerindeki tüm vurguları gör →
+              Metin üzerindeki tüm vurguları görün →
             </div>
           </Link>
 
@@ -264,7 +264,7 @@ export default function AnalizSonucSayfasi() {
               Bağlantı Analizi ({sonuc.urlAnalizleri.length})
             </div>
             <div className="mt-1 text-xs text-slate-400">
-              Alan adı ve uzantıyı parça parça incele →
+              Alan adı ve uzantıyı parça parça inceleyin →
             </div>
           </Link>
 
@@ -290,7 +290,7 @@ export default function AnalizSonucSayfasi() {
               Oltalama Türleri
             </div>
             <div className="mt-1 text-xs text-slate-400">
-              Benzer dolandırıcılık kalıplarını tanı →
+              Benzer dolandırıcılık kalıplarını tanıyın →
             </div>
           </Link>
         </div>

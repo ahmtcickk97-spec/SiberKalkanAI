@@ -1,7 +1,8 @@
 import { MAKS_GIRDI_UZUNLUGU } from "@/lib/kurallar";
 
-export const MAKS_IKILI_DOSYA_BAYT = 3 * 1024 * 1024; // Sıkıştırma sonrası sunucu sınırı: 3 MB
-export const MAKS_METIN_DOSYA_BAYT = 512 * 1024; // Metin/EML dosyaları için 512 KB
+export const MAKS_DOSYA_BAYT = 3 * 1024 * 1024; // Tüm dosyalar için üst sınır: 3 MB
+export const MAKS_IKILI_DOSYA_BAYT = MAKS_DOSYA_BAYT;
+export const MAKS_METIN_DOSYA_BAYT = MAKS_DOSYA_BAYT;
 
 export const DESTEKLENEN_IKILI_MIME_TIPLERI = [
   "image/png",
@@ -13,6 +14,28 @@ export const DESTEKLENEN_IKILI_MIME_TIPLERI = [
 
 export type DesteklenenIkiliMime =
   (typeof DESTEKLENEN_IKILI_MIME_TIPLERI)[number];
+
+/**
+ * Her ikili MIME türü için kabul edilen dosya uzantıları.
+ */
+const IKILI_MIME_UZANTI_HARITASI: Record<DesteklenenIkiliMime, readonly string[]> = {
+  "image/png": [".png"],
+  "image/jpeg": [".jpg", ".jpeg"],
+  "image/webp": [".webp"],
+  "image/gif": [".gif"],
+  "application/pdf": [".pdf"],
+};
+
+/**
+ * Metin / e-posta dosyaları için kabul edilen uzantı ve MIME eşleşmeleri.
+ * Not: Bazı işletim sistemleri/tarayıcılar .eml dosyalarında MIME değerini boş ("") bırakabilir.
+ */
+const METIN_UZANTI_MIME_HARITASI: Record<string, readonly string[]> = {
+  ".txt": ["text/plain", ""],
+  ".eml": ["message/rfc822", "text/plain", ""],
+  ".html": ["text/html", "text/plain", ""],
+  ".htm": ["text/html", "text/plain", ""],
+};
 
 export interface EkDosyaGirdisi {
   ad: string;
@@ -33,9 +56,102 @@ export type IkiliDosyaDogrulamaSonucu =
   | { gecerli: true; dosya: DogrulanmisIkiliDosya }
   | { gecerli: false; hataMesaji: string };
 
+export interface MetinDosyasiGirdisi {
+  ad: string;
+  mimeType?: string;
+  icerik: string;
+  boyutBayt?: number;
+}
+
+export type MetinDosyasiDogrulamaSonucu =
+  | { gecerli: true; temizAd: string; ayiklananMetin: string }
+  | { gecerli: false; hataMesaji: string };
+
 function dosyaAdiniTemizle(hamAd: string): string {
   const temiz = hamAd.replace(/[^\w.\-çğıöşüÇĞİÖŞÜ ]+/g, "_").trim();
   return (temiz || "ek-dosya").slice(0, 80);
+}
+
+export function dosyaUzantisiniAl(dosyaAdi: string): string {
+  const temiz = dosyaAdi.trim().toLowerCase();
+  const sonNokta = temiz.lastIndexOf(".");
+  if (sonNokta <= 0 || sonNokta === temiz.length - 1) {
+    return "";
+  }
+  return temiz.slice(sonNokta);
+}
+
+/**
+ * Dosya uzantısı ile bildirilen MIME türünün birbiriyle tutarlı ve izinli olup olmadığını doğrular.
+ */
+export function uzantiVeMimeDogrula(
+  dosyaAdi: string,
+  mimeType: string
+):
+  | { gecerli: true; sinif: "ikili"; mime: DesteklenenIkiliMime; uzanti: string }
+  | { gecerli: true; sinif: "metin"; uzanti: string }
+  | { gecerli: false; hataMesaji: string } {
+  const uzanti = dosyaUzantisiniAl(dosyaAdi);
+  const mime = (mimeType || "").trim().toLowerCase();
+
+  if (!uzanti) {
+    return {
+      gecerli: false,
+      hataMesaji:
+        "Dosya uzantısı belirlenemedi. Lütfen geçerli uzantıya sahip bir dosya (.png, .jpg, .webp, .gif, .pdf, .eml, .txt, .html) yükleyin.",
+    };
+  }
+
+  // 1) İkili görsel / PDF kontrolü (hem uzantı hem MIME eşleşmeli)
+  for (const izinliMime of DESTEKLENEN_IKILI_MIME_TIPLERI) {
+    const izinliUzantilar = IKILI_MIME_UZANTI_HARITASI[izinliMime];
+    const uzantiEslesiyor = izinliUzantilar.includes(uzanti);
+    const mimeEslesiyor = mime === izinliMime;
+
+    if (uzantiEslesiyor && mimeEslesiyor) {
+      return {
+        gecerli: true,
+        sinif: "ikili",
+        mime: izinliMime,
+        uzanti,
+      };
+    }
+
+    if (uzantiEslesiyor && !mimeEslesiyor) {
+      return {
+        gecerli: false,
+        hataMesaji: `Dosya uzantısı (${uzanti}) ile dosya türü (${mime || "belirsiz"}) uyuşmuyor. Lütfen geçerli bir ${izinliUzantilar.join("/")} dosyası yükleyin.`,
+      };
+    }
+
+    if (!uzantiEslesiyor && mimeEslesiyor) {
+      return {
+        gecerli: false,
+        hataMesaji: `Dosya türü (${mime}) ile dosya uzantısı (${uzanti}) uyuşmuyor. Güvenlik nedeniyle dosya reddedildi.`,
+      };
+    }
+  }
+
+  // 2) Metin / e-posta dosyası kontrolü (.txt, .eml, .html, .htm)
+  const izinliMetinMimelari = METIN_UZANTI_MIME_HARITASI[uzanti];
+  if (izinliMetinMimelari) {
+    if (!izinliMetinMimelari.includes(mime)) {
+      return {
+        gecerli: false,
+        hataMesaji: `Dosya uzantısı (${uzanti}) ile bildirilen MIME türü (${mime}) uyuşmuyor. Güvenlik nedeniyle dosya reddedildi.`,
+      };
+    }
+    return {
+      gecerli: true,
+      sinif: "metin",
+      uzanti,
+    };
+  }
+
+  return {
+    gecerli: false,
+    hataMesaji: `Desteklenmeyen dosya türü (${uzanti}). Yalnızca PNG, JPG, JPEG, WEBP, GIF, PDF, EML, TXT ve HTML dosyaları yükleyebilirsiniz.`,
+  };
 }
 
 /**
@@ -48,7 +164,6 @@ function sihirliBaytEslesiyorMu(
   if (baytlar.length < 8) return false;
 
   if (mime === "image/png") {
-    // 89 50 4E 47 0D 0A 1A 0A
     return (
       baytlar[0] === 0x89 &&
       baytlar[1] === 0x50 &&
@@ -58,12 +173,10 @@ function sihirliBaytEslesiyorMu(
   }
 
   if (mime === "image/jpeg") {
-    // FF D8 FF
     return baytlar[0] === 0xff && baytlar[1] === 0xd8 && baytlar[2] === 0xff;
   }
 
   if (mime === "image/gif") {
-    // GIF87a veya GIF89a
     return (
       baytlar[0] === 0x47 &&
       baytlar[1] === 0x49 &&
@@ -73,7 +186,6 @@ function sihirliBaytEslesiyorMu(
   }
 
   if (mime === "image/webp") {
-    // RIFF....WEBP
     if (baytlar.length < 12) return false;
     return (
       baytlar[0] === 0x52 &&
@@ -88,7 +200,6 @@ function sihirliBaytEslesiyorMu(
   }
 
   if (mime === "application/pdf") {
-    // %PDF-
     return (
       baytlar[0] === 0x25 &&
       baytlar[1] === 0x50 &&
@@ -103,7 +214,6 @@ function sihirliBaytEslesiyorMu(
 
 function ilkBaytlariCoz(temizBase64: string): Uint8Array | null {
   try {
-    // İlk 24 base64 karakteri (18 bayt) sihirli bayt kontrolü için yeterlidir
     const parca = temizBase64.slice(0, 24);
     if (typeof Buffer !== "undefined") {
       return new Uint8Array(Buffer.from(parca, "base64"));
@@ -119,8 +229,17 @@ function ilkBaytlariCoz(temizBase64: string): Uint8Array | null {
   }
 }
 
+function base64BaytBoyutuHesapla(temizBase64: string): number {
+  const dolgu = temizBase64.endsWith("==")
+    ? 2
+    : temizBase64.endsWith("=")
+    ? 1
+    : 0;
+  return Math.floor((temizBase64.length * 3) / 4) - dolgu;
+}
+
 /**
- * Sunucuya gönderilen görsel veya PDF ekini MIME türü, boyut ve dosya imzası (magic bytes) açısından doğrular.
+ * Sunucuya gönderilen görsel veya PDF ekini uzantı, MIME türü, 3 MB boyut sınırı ve dosya imzası (magic bytes) açısından doğrular.
  */
 export function dogrulaIkiliDosya(girdi: unknown): IkiliDosyaDogrulamaSonucu {
   if (!girdi || typeof girdi !== "object") {
@@ -138,18 +257,22 @@ export function dogrulaIkiliDosya(girdi: unknown): IkiliDosyaDogrulamaSonucu {
   ) {
     return {
       gecerli: false,
-      hataMesaji: "Dosya biçimi geçersiz. Lütfen PNG, JPG, WEBP veya PDF yükleyin.",
+      hataMesaji: "Dosya biçimi geçersiz. Lütfen PNG, JPG, WEBP, GIF veya PDF yükleyin.",
     };
   }
 
-  const mime = aday.mimeType.trim().toLowerCase();
-  if (
-    !(DESTEKLENEN_IKILI_MIME_TIPLERI as readonly string[]).includes(mime)
-  ) {
+  const turKontrol = uzantiVeMimeDogrula(aday.ad, aday.mimeType);
+  if (!turKontrol.gecerli) {
     return {
       gecerli: false,
-      hataMesaji:
-        "Desteklenmeyen dosya türü. Yalnızca PNG, JPG, WEBP, GIF görselleri ile PDF, EML ve TXT dosyaları kabul edilir.",
+      hataMesaji: turKontrol.hataMesaji,
+    };
+  }
+
+  if (turKontrol.sinif !== "ikili") {
+    return {
+      gecerli: false,
+      hataMesaji: "Metin tabanlı dosyalar ikili görsel alanı üzerinden gönderilemez.",
     };
   }
 
@@ -164,16 +287,16 @@ export function dogrulaIkiliDosya(girdi: unknown): IkiliDosyaDogrulamaSonucu {
     };
   }
 
-  const yaklasikBayt = Math.floor((temizBase64.length * 3) / 4);
-  if (yaklasikBayt > MAKS_IKILI_DOSYA_BAYT) {
+  const yaklasikBayt = base64BaytBoyutuHesapla(temizBase64);
+  if (yaklasikBayt > MAKS_DOSYA_BAYT) {
     return {
       gecerli: false,
-      hataMesaji: "Yüklenen görsel veya PDF çok büyük (en fazla 3 MB). Lütfen yalnızca mesaj bölgesinin ekran görüntüsünü yükleyin.",
+      hataMesaji: "Dosya boyutu 3 MB sınırını aşıyor. Lütfen en fazla 3 MB boyutunda bir görsel veya PDF yükleyin.",
     };
   }
 
   const baslikBaytlari = ilkBaytlariCoz(temizBase64);
-  const dogrulanmisMime = mime as DesteklenenIkiliMime;
+  const dogrulanmisMime = turKontrol.mime;
 
   if (!baslikBaytlari || !sihirliBaytEslesiyorMu(dogrulanmisMime, baslikBaytlari)) {
     return {
@@ -195,6 +318,75 @@ export function dogrulaIkiliDosya(girdi: unknown): IkiliDosyaDogrulamaSonucu {
 }
 
 /**
+ * Metin / e-posta (.txt, .eml, .html) dosyalarını uzantı, MIME ve 3 MB boyut sınırına göre doğrular ve düz metne ayıklar.
+ */
+export function dogrulaMetinDosyasi(girdi: unknown): MetinDosyasiDogrulamaSonucu {
+  if (!girdi || typeof girdi !== "object") {
+    return {
+      gecerli: false,
+      hataMesaji: "Yüklenen metin dosyası okunamadı.",
+    };
+  }
+
+  const aday = girdi as Record<string, unknown>;
+  if (typeof aday.ad !== "string" || typeof aday.icerik !== "string") {
+    return {
+      gecerli: false,
+      hataMesaji: "Metin dosyası biçimi geçersiz.",
+    };
+  }
+
+  const mimeType = typeof aday.mimeType === "string" ? aday.mimeType : "";
+  const turKontrol = uzantiVeMimeDogrula(aday.ad, mimeType);
+  if (!turKontrol.gecerli) {
+    return {
+      gecerli: false,
+      hataMesaji: turKontrol.hataMesaji,
+    };
+  }
+
+  if (turKontrol.sinif !== "metin") {
+    return {
+      gecerli: false,
+      hataMesaji: "Görsel veya PDF dosyaları metin dosyası alanı üzerinden gönderilemez.",
+    };
+  }
+
+  const hesaplananBayt =
+    typeof aday.boyutBayt === "number" && Number.isFinite(aday.boyutBayt)
+      ? aday.boyutBayt
+      : new TextEncoder().encode(aday.icerik).byteLength;
+
+  if (hesaplananBayt > MAKS_DOSYA_BAYT) {
+    return {
+      gecerli: false,
+      hataMesaji: "Dosya boyutu 3 MB sınırını aşıyor. Lütfen en fazla 3 MB boyutunda bir dosya yükleyin.",
+    };
+  }
+
+  if (aday.icerik.includes("\u0000")) {
+    return {
+      gecerli: false,
+      hataMesaji: "Dosya ikili (binary) veri içeriyor; geçerli bir metin veya e-posta dosyası değil.",
+    };
+  }
+
+  const ayiklananMetin = metinDosyasiniAyikla(aday.icerik, aday.ad);
+  if (!ayiklananMetin) {
+    return {
+      gecerli: false,
+      hataMesaji: "Seçilen dosya içinde analiz edilebilecek okunabilir bir metin bulunamadı.",
+    };
+  }
+
+  return {
+    gecerli: true,
+    temizAd: dosyaAdiniTemizle(aday.ad),
+    ayiklananMetin,
+  };
+}
+
+/**
  * HTML veya .eml (ham e-posta) dosyası içeriğini ASLA çalıştırmadan güvenli düz metne dönüştürür
  * ve gizli <a href="..."> bağlantı hedeflerini de görünür metne ekler.
  */
@@ -205,7 +397,6 @@ export function metinDosyasiniAyikla(
   const kucukAd = dosyaAdi.toLowerCase();
   let islenen = hamIcerik.replace(/\r\n/g, "\n");
 
-  // .eml dosyasıysa önemli başlıkları (From, Subject, Reply-To) koruyup MIME gürültüsünü sadeleştir
   if (kucukAd.endsWith(".eml")) {
     const ciftSatir = islenen.indexOf("\n\n");
     if (ciftSatir !== -1) {
@@ -219,7 +410,6 @@ export function metinDosyasiniAyikla(
         }
       }
 
-      // Quoted-printable yumuşak satır sonlarını (=) ve =3D eşittirlerini temizle
       const temizGovde = govde
         .replace(/=\n/g, "")
         .replace(/=3D/gi, "=")
@@ -229,7 +419,6 @@ export function metinDosyasiniAyikla(
     }
   }
 
-  // HTML içeriyorsa <a href="..."> içindeki gerçek bağlantı adreslerini kaybetmeden etiketleri sök
   if (/<[a-z][\s\S]*>/i.test(islenen)) {
     islenen = islenen
       .replace(/<style[\s\S]*?<\/style>/gi, " ")

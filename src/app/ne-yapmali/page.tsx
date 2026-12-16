@@ -4,7 +4,7 @@ import { KlasorSablonu } from "@/components/KlasorSablonu";
 const EYLEM_ADIMLARI = [
   {
     numara: "01",
-    baslik: "Henüz Tıklamadıysan: Dur ve Etkileşime Girme",
+    baslik: "Henüz Tıklamadıysanız: Durun ve Etkileşime Girmeyin",
     renk: "text-[#39ff88] border-[#39ff88]/40 bg-[#39ff88]/10",
     maddeler: [
       "Mesajdaki bağlantıya tıklamayın, kısaltılmış adresleri açmayın ve ekli dosyaları indirmeyin.",
@@ -14,7 +14,7 @@ const EYLEM_ADIMLARI = [
   },
   {
     numara: "02",
-    baslik: "Tıklayıp Şifre Girdiysen: Hemen Parolanı Yenile",
+    baslik: "Tıklayıp Şifre Girdiyseniz: Hemen Parolanızı Yenileyin",
     renk: "text-[#ff9f1c] border-[#ff9f1c]/40 bg-[#ff9f1c]/10",
     maddeler: [
       "Farklı ve temiz bir sekmeden gerçek siteye girerek parolanızı hemen değiştirin.",
@@ -24,7 +24,7 @@ const EYLEM_ADIMLARI = [
   },
   {
     numara: "03",
-    baslik: "Kart veya Banka Bilgisi Verdiysen: Bankanı Hemen Ara",
+    baslik: "Kart veya Banka Bilgisi Verdiyseniz: Bankanızı Hemen Arayın",
     renk: "text-[#ff3b5c] border-[#ff3b5c]/45 bg-[#ff3b5c]/10",
     maddeler: [
       "Vakit kaybetmeden banka kartınızın arkasında yazan resmî müşteri hizmetleri numarasını arayın.",
@@ -34,7 +34,7 @@ const EYLEM_ADIMLARI = [
   },
   {
     numara: "04",
-    baslik: "Kanıt Sakla: Ekran Görüntüsü Al",
+    baslik: "Kanıt Saklayın: Ekran Görüntüsü Alın",
     renk: "text-[#22d3ee] border-[#22d3ee]/40 bg-[#22d3ee]/10",
     maddeler: [
       "Mesajı silmeden önce gönderici numarası/e-posta adresi, tarih-saat ve sahte bağlantı görünecek şekilde ekran görüntüsü alın.",

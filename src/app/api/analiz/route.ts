@@ -11,7 +11,7 @@ import { birlestirAnalizSonuclari, type EkDosyaBilgisi } from "@/lib/hibrit";
 import { hizSiniriKontrolEt } from "@/lib/rate-limit";
 import {
   dogrulaIkiliDosya,
-  metinDosyasiniAyikla,
+  dogrulaMetinDosyasi,
   type DogrulanmisIkiliDosya,
 } from "@/lib/dosya";
 
@@ -61,7 +61,7 @@ export async function POST(istek: NextRequest) {
     return NextResponse.json(
       {
         basarili: false,
-        hata: "Gönderilen veri okunamadı veya dosya boyutu çok büyük. Lütfen daha küçük bir ekran görüntüsü deneyin.",
+        hata: "Gönderilen veri okunamadı veya dosya boyutu 3 MB sınırını aşıyor. Lütfen en fazla 3 MB boyutunda bir dosya yükleyin.",
       },
       { status: 400, headers: GUVENLI_BASLIKLAR }
     );
@@ -78,7 +78,7 @@ export async function POST(istek: NextRequest) {
       ? (veri.tur as AnalizTuru)
       : "sms";
 
-  // 3) İsteğe bağlı görsel / PDF veya metin dosyası ekini doğrula
+  // 3) İsteğe bağlı görsel / PDF veya metin dosyası ekini doğrula (uzantı + MIME + 3 MB sınırı)
   let ikiliDosya: DogrulanmisIkiliDosya | null = null;
   let ekBilgisi: EkDosyaBilgisi | null = null;
   let metinDosyasiMetni = "";
@@ -100,24 +100,27 @@ export async function POST(istek: NextRequest) {
       kategori: ikiliDosya.kategori,
     };
   } else if (
-    veri.ekMetinDosyasi &&
-    typeof veri.ekMetinDosyasi === "object"
+    veri.ekMetinDosyasi !== undefined &&
+    veri.ekMetinDosyasi !== null
   ) {
-    const mDosya = veri.ekMetinDosyasi as Record<string, unknown>;
-    if (
-      typeof mDosya.ad === "string" &&
-      typeof mDosya.icerik === "string" &&
-      mDosya.icerik.length <= 512_000
-    ) {
-      metinDosyasiMetni = metinDosyasiniAyikla(mDosya.icerik, mDosya.ad);
-      ekBilgisi = {
-        dosyaAdi: mDosya.ad.slice(0, 80),
-        kategori: "metin_dosyasi",
-      };
+    const metinDosyaSonucu = dogrulaMetinDosyasi(veri.ekMetinDosyasi);
+    if (!metinDosyaSonucu.gecerli) {
+      return NextResponse.json(
+        {
+          basarili: false,
+          hata: metinDosyaSonucu.hataMesaji,
+        },
+        { status: 400, headers: GUVENLI_BASLIKLAR }
+      );
     }
+    metinDosyasiMetni = metinDosyaSonucu.ayiklananMetin;
+    ekBilgisi = {
+      dosyaAdi: metinDosyaSonucu.temizAd,
+      kategori: "metin_dosyasi",
+    };
   }
 
-  // 4) Metin girdisi doğrulaması (görsel eki yoksa metin zorunludur; görsel eki varsa metin isteğe bağlıdır)
+  // 4) Metin girdisi doğrulaması
   const hamMetin = typeof veri.metin === "string" ? veri.metin : "";
   if (hamMetin.length > MAKS_GIRDI_UZUNLUGU) {
     return NextResponse.json(
@@ -157,27 +160,32 @@ export async function POST(istek: NextRequest) {
     ikiliDosya
   );
 
-  // Yalnızca görsel/PDF yüklendi ancak LLM kapalı veya yanıt veremediyse anlaşılır uyarı döndür
-  if (
-    ikiliDosya &&
-    llmYaniti.durum !== "basarili" &&
-    birlesikKullaniciMetni.length < 3
-  ) {
-    const kapaliMesaj =
-      llmYaniti.durum === "kapali"
-        ? "Ekran görüntüsü ve PDF okuma özelliği için yapay zekâ anahtarı (GEMINI_API_KEY) gereklidir. Lütfen görseldeki yazıyı veya bağlantıyı kutuya yapıştırarak Yerel Motor ile analiz edin."
-        : "Yüklenen görsel veya belge şu anda okunamadı. Lütfen daha net bir ekran görüntüsü yükleyin ya da mesaj metnini kutuya yapıştırın.";
+  // Görsel veya PDF yüklendiğinde API anahtarı yoksa neden yapılamadığını açıkça belirt
+  if (ikiliDosya && llmYaniti.durum === "kapali") {
     return NextResponse.json(
       {
         basarili: false,
-        hata: kapaliMesaj,
+        hata: "Görsel ve PDF analizi yapılamadı: Sunucuda yapay zekâ API anahtarı (GEMINI_API_KEY) tanımlı değil. Yerel kural motoru yalnızca düz metinleri inceleyebilir; görsel veya PDF içindeki yazıları okuyamadığı için bu dosyaların analizi yapay zekâ bağlantısı gerektirir. Lütfen görseldeki metni veya bağlantıyı kutuya yazarak Yerel Motor ile analiz edin.",
       },
       { status: 422, headers: GUVENLI_BASLIKLAR }
     );
   }
 
-  // 7) Görselden okunan metin varsa kullanıcı metniyle birleştirip Yerel Kural Motorunu da çalıştır!
-  // Böylece sadece ekran görüntüsü yüklense bile URL parçalama (/baglanti-analizi) ve metin vurguları (/neden-supheli) tam çalışır.
+  if (
+    ikiliDosya &&
+    llmYaniti.durum !== "basarili" &&
+    birlesikKullaniciMetni.length < 3
+  ) {
+    return NextResponse.json(
+      {
+        basarili: false,
+        hata: "Yüklenen görsel veya PDF belgesi şu anda yapay zekâ servisi tarafından okunamadı. Lütfen daha net bir ekran görüntüsü yükleyin ya da mesaj metnini kutuya yapıştırarak analiz edin.",
+      },
+      { status: 422, headers: GUVENLI_BASLIKLAR }
+    );
+  }
+
+  // 7) Görselden okunan metin varsa kullanıcı metniyle birleştirip Yerel Kural Motorunu da çalıştır
   const gorseldenOkunan =
     llmYaniti.durum === "basarili" && llmYaniti.veri.okunanMetin
       ? llmYaniti.veri.okunanMetin.trim()
@@ -192,25 +200,11 @@ export async function POST(istek: NextRequest) {
 
   const kuralSonucu = analizEtKurallar(nihaiAnalizMetni, secilenTur);
 
-  // Görselden okunan metinde kişisel veri var mı kontrol ederek gizlilik bilgisini güncelle
-  const sonMaskeleme = ikiliDosya
-    ? maskeleKisiselVeri(nihaiAnalizMetni)
-    : onMaskeleme;
-
-  const maskelemeBilgisi =
-    ikiliDosya && onMaskeleme.toplamMaskelenen === 0 && sonMaskeleme.toplamMaskelenen > 0
-      ? {
-          toplamMaskelenen: sonMaskeleme.toplamMaskelenen,
-          turler: sonMaskeleme.turler,
-          ozetNotu: `Görselde ${sonMaskeleme.toplamMaskelenen} kişisel veri (${sonMaskeleme.turler
-            .map((t) => `[${t}]`)
-            .join(", ")}) algılandı; yüklenen dosya sunucuda kesinlikle saklanmadı.`,
-        }
-      : {
-          toplamMaskelenen: onMaskeleme.toplamMaskelenen,
-          turler: onMaskeleme.turler,
-          ozetNotu: onMaskeleme.ozetNotu,
-        };
+  const maskelemeBilgisi = {
+    toplamMaskelenen: onMaskeleme.toplamMaskelenen,
+    turler: onMaskeleme.turler,
+    ozetNotu: onMaskeleme.ozetNotu,
+  };
 
   const birlesikSonuc = birlestirAnalizSonuclari({
     girdiMetni: nihaiAnalizMetni,

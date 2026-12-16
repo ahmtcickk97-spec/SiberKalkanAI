@@ -95,7 +95,7 @@ export default function BaglantiAnaliziSayfasi() {
           htmlFor="hizli-url-test"
           className="block font-mono text-xs font-semibold uppercase tracking-wider text-slate-300"
         >
-          Bağlantıyı Metin Olarak Parçala (İstek Gönderilmez)
+          Bağlantıyı Metin Olarak Parçalayın (İstek Gönderilmez)
         </label>
         <div className="mt-2 flex flex-col gap-2 sm:flex-row">
           <input
@@ -113,7 +113,7 @@ export default function BaglantiAnaliziSayfasi() {
               onClick={() => setManuelUrl("")}
               className="rounded-xl border border-slate-700 px-4 py-2 font-mono text-xs text-slate-300 hover:border-slate-500"
             >
-              Sıfırla
+              Sıfırlayın
             </button>
           )}
         </div>

@@ -47,7 +47,7 @@ export default function OltayiFarkEtSayfasi() {
     <KlasorSablonu
       aktifYol="/oltayi-fark-et"
       ustEtiket="KLASÖR 05 / İNTERAKTİF MİNİ SINAV"
-      baslik="Oltayı Fark Et"
+      baslik="Oltayı Fark Edin"
       kisacaMaddeler={[
         "Sekiz kısa senaryoda mesajın güvenli mi yoksa oltalama mı olduğunu tahmin edin.",
         "Her sorudan sonra cevabın neden doğru veya yanlış olduğunu anında öğrenin.",
@@ -94,7 +94,7 @@ export default function OltayiFarkEtSayfasi() {
             onClick={sinaviSifirla}
             className="mt-6 inline-flex items-center gap-2 rounded-xl border border-[#22d3ee]/70 bg-[#22d3ee] px-6 py-3 font-mono text-sm font-bold text-[#070b14] transition hover:bg-cyan-300"
           >
-            <span>Sınavı Tekrar Çöz</span>
+            <span>Sınavı Tekrar Çözün</span>
           </button>
         </section>
       ) : (
@@ -208,7 +208,7 @@ export default function OltayiFarkEtSayfasi() {
                     className="rounded-lg border border-[#22d3ee]/70 bg-[#22d3ee] px-4 py-2 font-mono text-xs font-bold text-[#070b14] transition hover:bg-cyan-300"
                   >
                     {soruIndeksi + 1 >= toplamSoru
-                      ? "Sonucu Gör →"
+                      ? "Sonucu Görün →"
                       : "Sıradaki Soru →"}
                   </button>
                 </div>

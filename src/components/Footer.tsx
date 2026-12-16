@@ -11,7 +11,7 @@ export function YasalUyariBandi() {
       <span className="mr-1.5 font-mono font-semibold text-[#ff9f1c] print:text-slate-900">
         [UYARI]
       </span>
-      Sonuçlar yardımcı niteliktedir, kesin güvenlik garantisi vermez. Şüpheli durumda bilgi işlem birimine veya bankana danış.
+      Sonuçlar yardımcı niteliktedir, kesin güvenlik garantisi vermez. Şüpheli durumda bilgi işlem birimine veya bankanıza danışın.
     </div>
   );
 }
@@ -26,9 +26,9 @@ export function Footer() {
               Hazırlayan: Ahmet Çiçek — Zeytinburnu Gençlik Merkezi 3. Dönem Yapay Zeka Atölyesi
             </p>
             <p className="mt-2 text-xs leading-relaxed text-slate-400 print:text-slate-600">
-              SiberKalkanAI yalnızca eğitim ve ön farkındalık amaçlı siber risk analizi yapar; hiçbir koşulda oltalama içeriği üretmez.
-              Uygulamadaki hazır senaryolar tamamen sentetik simülasyondur (.example / .test). Girilen mesajlar sunucuda saklanmaz,
-              loglanmaz ve bağlantılara sunucudan istek gönderilmez.
+              SiberKalkanAI eğitim ve ön farkındalık amaçlı siber risk analizi aracıdır. Oltalama içeriği üretmek için
+              tasarlanmamıştır; yalnızca analiz eder. Uygulamadaki hazır senaryolar tamamen sentetik simülasyondur (.example / .test).
+              Girilen mesajlar ve yüklenen dosyalar sunucuda saklanmaz, loglanmaz ve bağlantılara sunucudan istek gönderilmez.
             </p>
           </div>
 
@@ -49,7 +49,7 @@ export function Footer() {
               href="/oltayi-fark-et"
               className="rounded-md border border-slate-700/80 bg-slate-900/60 px-3 py-1.5 text-slate-300 transition hover:border-[#39ff88]/50 hover:text-[#39ff88]"
             >
-              Oltayı Fark Et Sınavı
+              Oltayı Fark Edin Sınavı
             </Link>
           </div>
         </div>

@@ -114,7 +114,7 @@ export function Navbar() {
             href="/#analiz-kutusu"
             className="inline-flex items-center gap-2 rounded-lg border border-[#22d3ee]/60 bg-[#22d3ee]/15 px-4 py-2 font-mono text-sm font-semibold text-[#22d3ee] shadow-[0_0_15px_rgba(34,211,238,0.18)] transition hover:bg-[#22d3ee]/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#22d3ee]"
           >
-            <span>$ Analiz et</span>
+            <span>$ Analiz Edin</span>
           </Link>
         </nav>
 
@@ -123,7 +123,7 @@ export function Navbar() {
           type="button"
           onClick={() => setMobilMenuAcik((onceki) => !onceki)}
           aria-expanded={mobilMenuAcik}
-          aria-label="Menüyü aç veya kapat"
+          aria-label="Menüyü açın veya kapatın"
           className="inline-flex items-center justify-center rounded-lg border border-slate-700 bg-slate-900/70 p-2 text-slate-200 hover:border-[#22d3ee]/60 hover:text-[#22d3ee] md:hidden"
         >
           {mobilMenuAcik ? (
@@ -149,7 +149,7 @@ export function Navbar() {
               href="/#analiz-kutusu"
               className="flex w-full items-center justify-center rounded-lg border border-[#22d3ee]/60 bg-[#22d3ee]/15 px-4 py-2.5 font-mono text-sm font-semibold text-[#22d3ee]"
             >
-              $ Analiz et
+              $ Analiz Edin
             </Link>
           </div>
           <div className="mb-1.5 font-mono text-xs uppercase tracking-wider text-slate-400">

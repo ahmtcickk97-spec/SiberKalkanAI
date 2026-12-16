@@ -79,8 +79,8 @@ export const KLASORLER: readonly KlasorBilgisi[] = [
   {
     yol: "/oltayi-fark-et",
     sira: 5,
-    baslik: "Oltayı Fark Et",
-    kisaAciklama: "8 soruluk interaktif mini sınav ile gerçek ve sahte mesajları ayırt et.",
+    baslik: "Oltayı Fark Edin",
+    kisaAciklama: "8 soruluk interaktif mini sınav ile gerçek ve sahte mesajları ayırt edin.",
     etiket: "05 / MİNİ SINAV",
   },
   {
